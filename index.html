@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Empatie și Vești Proaste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:         #fdf8f4;
+  --surface:    #ffffff;
+  --surface2:   #f5ede4;
+  --border:     rgba(110,81,64,0.12);
+  --accent:     #6e5140;
+  --accent2:    #c49a6c;
+  --accent3:    #e8d5c0;
+  --accent-dim: rgba(110,81,64,0.08);
+  --accent-glow:rgba(110,81,64,0.18);
+  --text:       #2d1f15;
+  --text-muted: #9a7a68;
+  --correct:    #3d7a5c;
+  --wrong:      #b84040;
+  --r:          18px;
+  --r-sm:       12px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:16px;scroll-behavior:smooth;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0.35;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E");}
+.blob{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(120px);}
+.blob1{width:600px;height:600px;background:rgba(110,81,64,0.06);top:-200px;right:-150px;}
+.blob2{width:400px;height:400px;background:rgba(196,154,108,0.07);bottom:-150px;left:-100px;}
+#app{position:relative;z-index:1;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(0.8);opacity:0.5;}}
+@keyframes slideIn{from{opacity:0;transform:translateX(36px) scale(0.98);}to{opacity:1;transform:translateX(0) scale(1);}}
+@keyframes slideOut{from{opacity:1;transform:translateX(0);}to{opacity:0;transform:translateX(-36px);}}
+@keyframes popIn{from{opacity:0;transform:scale(0.88);}to{opacity:1;transform:scale(1);}}
+@keyframes correctPop{0%{transform:scale(1);}40%{transform:scale(1.025);}100%{transform:scale(1);}}
+@keyframes wiggle{0%,100%{transform:translateX(0);}20%{transform:translateX(-5px);}40%{transform:translateX(5px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+
+#intro{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2rem 6rem;text-align:center;}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--accent-dim);border:1px solid rgba(110,81,64,0.2);border-radius:100px;padding:7px 18px;font-size:0.7rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);margin-bottom:2rem;animation:fadeUp 0.5s ease both;}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:breathe 2.2s ease infinite;}
+.intro-icon{font-size:3.5rem;margin-bottom:1.5rem;animation:fadeUp 0.5s 0.07s ease both;}
+.intro-h{font-family:'Playfair Display',serif;font-size:clamp(2.4rem,6.5vw,4.8rem);line-height:1.0;letter-spacing:-0.02em;margin-bottom:0.8rem;color:var(--text);animation:fadeUp 0.5s 0.12s ease both;}
+.intro-h em{font-style:italic;color:var(--accent);}
+.intro-sub{font-size:1rem;font-weight:400;color:var(--text-muted);max-width:480px;line-height:1.8;margin-bottom:2.5rem;animation:fadeUp 0.5s 0.2s ease both;}
+.intro-stats{display:flex;gap:2.5rem;margin-bottom:3rem;animation:fadeUp 0.5s 0.26s ease both;}
+.stat-v{font-family:'Playfair Display',serif;font-size:2.2rem;color:var(--accent);line-height:1;}
+.stat-l{font-size:0.7rem;color:var(--text-muted);margin-top:5px;text-transform:uppercase;letter-spacing:0.07em;font-weight:600;}
+.btn-start{display:inline-flex;align-items:center;gap:12px;background:var(--accent);color:#fdf8f4;border:none;border-radius:100px;padding:18px 44px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s,background 0.2s;box-shadow:0 8px 32px var(--accent-glow);animation:fadeUp 0.5s 0.34s ease both;}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 14px 48px var(--accent-glow);background:#5a3f30;}
+.btn-start svg{width:18px;height:18px;}
+
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;background:rgba(253,248,244,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.tlogo{font-family:'Playfair Display',serif;font-size:1rem;letter-spacing:-0.01em;color:var(--text);}
+.tlogo em{color:var(--accent);font-style:italic;}
+.tprog{flex:1;max-width:380px;margin:0 2rem;display:flex;align-items:center;gap:12px;}
+.prog-track{flex:1;height:6px;background:var(--accent3);border-radius:10px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 0.6s cubic-bezier(0.4,0,0.2,1);}
+.prog-txt{font-size:0.78rem;color:var(--text-muted);white-space:nowrap;font-weight:600;}
+.btn-rst{background:none;border:1px solid var(--border);border-radius:100px;color:var(--text-muted);font-size:0.73rem;padding:5px 14px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:600;transition:all 0.2s;}
+.btn-rst:hover{border-color:rgba(184,64,64,0.4);color:var(--wrong);}
+
+#quiz{display:none;min-height:100vh;flex-direction:column;}
+.stage{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:110px 2rem 90px;}
+.q-card{width:100%;max-width:700px;}
+.q-card.entering{animation:slideIn 0.35s cubic-bezier(0.4,0,0.2,1) both;}
+.q-card.leaving{animation:slideOut 0.25s cubic-bezier(0.4,0,0.2,1) both;}
+.q-meta{display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;}
+.q-num{font-family:'Playfair Display',serif;font-size:0.85rem;color:var(--accent);letter-spacing:0.04em;}
+.q-text{font-family:'Playfair Display',serif;font-size:clamp(1.1rem,2.5vw,1.55rem);line-height:1.4;letter-spacing:-0.01em;color:var(--text);margin-bottom:1.75rem;font-weight:600;}
+
+.options{display:flex;flex-direction:column;gap:9px;}
+.opt-btn{display:flex;align-items:flex-start;gap:14px;padding:14px 18px;background:var(--surface);border:2px solid var(--border);border-radius:var(--r);cursor:pointer;transition:all 0.18s cubic-bezier(0.4,0,0.2,1);text-align:left;width:100%;position:relative;overflow:hidden;user-select:none;}
+.opt-btn::before{content:'';position:absolute;inset:0;background:var(--accent);opacity:0;transition:opacity 0.18s;}
+.opt-btn:hover:not([disabled]){border-color:var(--accent);transform:translateX(4px);}
+.opt-btn:hover:not([disabled])::before{opacity:0.04;}
+.opt-letter{min-width:30px;height:30px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;transition:all 0.18s;flex-shrink:0;margin-top:1px;}
+.opt-btn:hover:not([disabled]) .opt-letter{background:var(--accent);border-color:var(--accent);color:#fff;}
+.opt-text{font-size:0.88rem;color:var(--text);line-height:1.6;font-weight:500;padding-top:4px;}
+.opt-btn.selected{border-color:var(--accent);background:var(--accent-dim);}
+.opt-btn.selected .opt-letter{background:var(--accent);border-color:var(--accent);color:#fff;}
+.opt-btn.correct{border-color:var(--correct);background:rgba(61,122,92,0.08);animation:correctPop 0.4s ease;}
+.opt-btn.correct .opt-letter{background:var(--correct);border-color:var(--correct);color:#fff;}
+.opt-btn.wrong{border-color:var(--wrong);background:rgba(184,64,64,0.07);animation:wiggle 0.4s ease;}
+.opt-btn.wrong .opt-letter{background:var(--wrong);border-color:var(--wrong);color:#fff;}
+.opt-btn[disabled]{cursor:default;}
+.opt-btn[disabled]:not(.correct):not(.wrong):not(.selected){opacity:0.55;}
+.opt-feedback{display:none;align-items:center;gap:5px;margin-left:auto;flex-shrink:0;font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:100px;}
+.opt-btn.correct .opt-feedback{display:flex;background:rgba(61,122,92,0.15);color:var(--correct);}
+.opt-btn.wrong .opt-feedback{display:flex;background:rgba(184,64,64,0.12);color:var(--wrong);}
+
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.75rem;}
+.btn-prev,.btn-next{display:inline-flex;align-items:center;gap:8px;border-radius:100px;font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:700;padding:11px 22px;cursor:pointer;transition:all 0.18s;}
+.btn-prev{background:none;border:2px solid var(--border);color:var(--text-muted);}
+.btn-prev:hover:not(:disabled){border-color:var(--accent3);color:var(--text);}
+.btn-prev:disabled{opacity:0.25;cursor:not-allowed;}
+.btn-next{background:var(--surface2);border:2px solid var(--border);color:var(--text);font-weight:600;}
+.btn-next:hover:not(:disabled){background:var(--accent3);border-color:var(--accent3);}
+.btn-next.submit{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;box-shadow:0 6px 24px var(--accent-glow);}
+.btn-next.submit:hover{box-shadow:0 10px 40px var(--accent-glow);transform:translateY(-2px);background:#5a3f30;}
+
+#results{display:none;padding:3rem 2rem 5rem;max-width:780px;margin:0 auto;}
+.r-hero{text-align:center;margin-bottom:3rem;animation:fadeUp 0.5s ease both;}
+.r-eyebrow{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--accent2);margin-bottom:0.8rem;font-weight:700;}
+.r-title{font-family:'Playfair Display',serif;font-size:clamp(2rem,5vw,3rem);line-height:1.1;letter-spacing:-0.02em;margin-bottom:0.75rem;}
+.r-sub{font-size:0.95rem;color:var(--text-muted);font-weight:400;line-height:1.75;max-width:420px;margin:0 auto;}
+.ring-wrap{display:flex;justify-content:center;margin-bottom:2.5rem;animation:popIn 0.6s 0.1s ease both;}
+.ring-inner-wrap{position:relative;width:200px;height:200px;}
+.r-svg{width:100%;height:100%;transform:rotate(-90deg);}
+.r-bg{fill:none;stroke:var(--accent3);stroke-width:10;}
+.r-arc{fill:none;stroke:url(#rg);stroke-width:10;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(110,81,64,0.35));transition:stroke-dashoffset 1.6s cubic-bezier(0.4,0,0.2,1);}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-val{font-family:'Playfair Display',serif;font-size:3rem;color:var(--accent);line-height:1;font-weight:600;}
+.ring-lbl{font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:4px;font-weight:700;}
+.score-band{display:inline-flex;align-items:center;gap:8px;padding:8px 20px;border-radius:100px;margin:0.5rem auto 0;font-size:0.82rem;font-weight:700;letter-spacing:0.04em;}
+.band-great{background:rgba(61,122,92,0.12);color:var(--correct);border:1.5px solid rgba(61,122,92,0.25);}
+.band-good{background:rgba(110,81,64,0.10);color:var(--accent);border:1.5px solid rgba(110,81,64,0.25);}
+.band-ok{background:rgba(196,154,108,0.15);color:#9a6020;border:1.5px solid rgba(196,154,108,0.35);}
+.band-try{background:rgba(184,64,64,0.10);color:var(--wrong);border:1.5px solid rgba(184,64,64,0.25);}
+.r-list{margin-bottom:2.5rem;display:flex;flex-direction:column;gap:12px;animation:fadeUp 0.4s 0.2s ease both;}
+.r-item{background:var(--surface);border:2px solid var(--border);border-radius:var(--r);overflow:hidden;transition:border-color 0.2s;}
+.r-item:hover{border-color:var(--accent3);}
+.r-item-head{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;cursor:pointer;}
+.r-item-num{min-width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;flex-shrink:0;margin-top:2px;}
+.r-correct .r-item-num{background:rgba(61,122,92,0.15);color:var(--correct);}
+.r-wrong .r-item-num{background:rgba(184,64,64,0.12);color:var(--wrong);}
+.r-item-q{font-size:0.88rem;font-weight:600;line-height:1.55;flex:1;color:var(--text);}
+.r-item-icon{font-size:1.1rem;flex-shrink:0;margin-top:2px;}
+.r-chev{width:16px;height:16px;color:var(--text-muted);transition:transform 0.25s;flex-shrink:0;margin-top:5px;}
+.r-item.open .r-chev{transform:rotate(180deg);}
+.r-item-body{display:none;padding:0 18px 16px 60px;}
+.r-item.open .r-item-body{display:block;}
+.r-answer-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;margin-bottom:3px;}
+.r-answer-label.yours{color:var(--text-muted);}
+.r-answer-label.correct-lbl{color:var(--correct);}
+.r-answer-text{font-size:0.86rem;line-height:1.55;color:var(--text);}
+.r-separator{height:1px;background:var(--border);margin:10px 0;}
+.r-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:2rem 0;animation:fadeUp 0.4s 0.35s ease both;}
+.btn-a{display:inline-flex;align-items:center;gap:8px;padding:12px 26px;border-radius:100px;font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;transition:all 0.18s;border:2px solid var(--border);background:var(--surface);color:var(--text-muted);}
+.btn-a:hover{border-color:var(--accent3);color:var(--text);}
+.btn-a.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 24px var(--accent-glow);}
+.btn-a.primary:hover{background:#5a3f30;border-color:#5a3f30;box-shadow:0 10px 40px var(--accent-glow);transform:translateY(-2px);}
+.btn-a svg{width:15px;height:15px;}
+
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(12px);background:var(--surface);border:1.5px solid var(--border);border-radius:100px;padding:11px 24px;font-size:0.83rem;font-weight:600;color:var(--text);opacity:0;transition:opacity 0.25s,transform 0.25s;z-index:500;pointer-events:none;white-space:nowrap;box-shadow:0 8px 32px rgba(110,81,64,0.15);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.correct-t{border-color:rgba(61,122,92,0.35);color:var(--correct);}
+.toast.wrong-t{border-color:rgba(184,64,64,0.3);color:var(--wrong);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(45,31,21,0.5);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:400;opacity:0;pointer-events:none;transition:opacity 0.2s;}
+.modal-overlay.show{opacity:1;pointer-events:all;}
+.modal-box{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:2.2rem 2rem;width:min(380px,90vw);text-align:center;transform:scale(0.94) translateY(8px);transition:transform 0.25s;box-shadow:0 20px 60px rgba(110,81,64,0.2);}
+.modal-overlay.show .modal-box{transform:scale(1) translateY(0);}
+.modal-icon{font-size:2.5rem;margin-bottom:0.75rem;}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:0.5rem;color:var(--text);}
+.modal-body{font-size:0.85rem;color:var(--text-muted);line-height:1.7;margin-bottom:1.75rem;}
+.modal-btns{display:flex;gap:10px;justify-content:center;}
+.modal-btn{padding:10px 24px;border-radius:100px;font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;border:2px solid var(--border);background:var(--surface2);color:var(--text-muted);transition:all 0.18s;}
+.modal-btn:hover{color:var(--text);border-color:var(--accent3);}
+.modal-btn.danger{background:var(--wrong);border-color:var(--wrong);color:#fff;}
+.modal-btn.danger:hover{background:#9a2f2f;transform:translateY(-1px);}
+
+#scrollTop{position:fixed;bottom:2rem;right:2rem;z-index:200;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;border:none;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px var(--accent-glow);transition:all 0.2s;}
+#scrollTop.visible{display:flex;}
+#scrollTop:hover{transform:translateY(-3px);box-shadow:0 8px 32px var(--accent-glow);}
+
+@media(max-width:580px){
+  .intro-stats{gap:1.5rem;}
+  .topbar{padding:0.75rem 1rem;}
+  .tprog{margin:0 0.75rem;}
+  .stage{padding:90px 1rem 80px;}
+}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div id="app">
+
+<section id="intro">
+  <div class="badge"><span class="badge-dot"></span>Empatie &amp; Vești Proaste</div>
+  <div class="intro-icon">🕊️</div>
+  <h1 class="intro-h">Testează-ți<br><em>cunoștințele</em></h1>
+  <p class="intro-sub">10 întrebări despre dozarea empatiei, comunicarea vestilor proaste, doliu și eutanasie în medicina veterinară.</p>
+  <div class="intro-stats">
+    <div><div class="stat-v">10</div><div class="stat-l">întrebări</div></div>
+    <div><div class="stat-v">~5</div><div class="stat-l">minute</div></div>
+    <div><div class="stat-v">1</div><div class="stat-l">variantă corectă</div></div>
+  </div>
+  <button class="btn-start" id="btnStart">
+    Începe testul
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  </button>
+</section>
+
+<section id="quiz">
+  <nav class="topbar">
+    <div class="tlogo"><em>Vet</em>Quiz</div>
+    <div class="tprog">
+      <div class="prog-track"><div class="prog-fill" id="pFill" style="width:0%"></div></div>
+      <span class="prog-txt" id="pTxt">0 / 10</span>
+    </div>
+    <button class="btn-rst" id="btnRst">↺ Resetează</button>
+  </nav>
+  <div class="stage">
+    <div class="q-card" id="qCard"></div>
+  </div>
+</section>
+
+<section id="results"></section>
+<div class="toast" id="toast"></div>
+<button id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 15l-6-6-6 6"/></svg>
+</button>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-icon">⚠️</div>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="_closeModal()">Anulează</button>
+      <button class="modal-btn danger" onclick="_confirmModal()">Confirmă</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const LETTERS=['a','b','c','d','e','f'];
+
+const QS=[
+  {
+    id:1,
+    t:'De ce crezi că dozarea empatiei este esențială în comunicarea veterinară?',
+    opts:[
+      'Pentru că prea multă empatie poate duce la oboseală din compasiune (compassion fatigue).',
+      'Pentru că este necesar să fii empatic ca să fii medic veterinar și să poți comunica subiecte sensibile.',
+      'Pentru că, în măsura potrivită, îți permite să-ți adaptezi discursul la clienți, protejându-te în același timp.',
+      'Pentru că, dacă ai prea multă, poți oferi detalii care pot fi folosite împotriva ta.'
+    ],
+    correct:2
+  },
+  {
+    id:2,
+    t:'La ce ne folosește inteligența emoțională în sala de consultații?',
+    opts:[
+      'Să atenuăm percepția negativă a proprietarilor atunci când ceva merge prost.',
+      'Să adaptăm discursul la moment și la persoana din fața noastră.',
+      'Să ne îngrijim propria sănătate emoțională pentru a evita oboseala din compasiune.',
+      'Toate cele de mai sus.'
+    ],
+    correct:3
+  },
+  {
+    id:3,
+    t:'Ce elemente, dincolo de discurs, pot schimba modul în care transmitem vești proaste?',
+    opts:[
+      'Gradul de neașteptat al situației și starea de spirit a proprietarului animalului.',
+      'Cadrul, limbajul non-verbal utilizat și prezența suportului emoțional din partea membrilor familiei.',
+      'Limbajul adaptat capacității de înțelegere a îngrijitorului animalului.',
+      'Să evităm ca ei să vadă imagini care ar putea agrava trauma.'
+    ],
+    correct:1
+  },
+  {
+    id:4,
+    t:'În discurs, la ce trebuie să fim atenți atunci când comunicăm vești proaste despre un pacient?',
+    opts:[
+      'Discurs fără eufemisme, dar și fără jargon medical complicat.',
+      'Folosiți un ton mai scăzut al vocii și nu folosiți cuvinte dure.',
+      'Alegeți cuvintele în funcție de starea de spirit a interlocutorului.',
+      'Niciuna de mai sus.'
+    ],
+    correct:0
+  },
+  {
+    id:5,
+    t:'Cum începi și cum închei procesul de comunicare a vestilor proaste?',
+    opts:[
+      'Te prezinți la început, iar la final oferi un rezumat scris al celor discutate.',
+      'Treci în revistă istoricul pacientului și la final închei cu ceva pozitiv, de exemplu că suferința pacientului este sub control.',
+      'Compilezi informațiile de fond pe care le are proprietarul înainte de a începe și la final oferi un rezumat oral și scris al celor convenite.',
+      'Mergi cu persoana într-o cameră liniștită și la final îi lași atât timp cât are nevoie să digere informațiile.'
+    ],
+    correct:2
+  },
+  {
+    id:6,
+    t:'Cum procedezi dacă trebuie luată o decizie importantă, dar proprietarul este copleșit de vești?',
+    opts:[
+      'Îl facem să semneze o autorizație prin care ne permite să decidem în locul lui ce este mai bine pentru animal.',
+      'Îl facem să apeleze la sprijinul unui membru de familie împuternicit, astfel încât să se poată lua o decizie.',
+      'Deciziile importante ar trebui amânate dacă nu există un risc iminent pentru viață.',
+      'B și C sunt corecte.'
+    ],
+    correct:3
+  },
+  {
+    id:7,
+    t:'Ce riscuri pot apărea atunci când se decide în stare de copleșire emoțională?',
+    opts:[
+      'Faptul că nu au fost prevăzute consecințele economice ale deciziei.',
+      'Conflicte și reclamații dacă rezultatul este negativ sau din orice alt motiv.',
+      'Că pacientul ar putea suferi deoarece ceea ce se decide pe moment ar putea fi greșit, din cauza caracterului, toleranței la manipulare, prognosticului etc.',
+      'Toate cele de mai sus.'
+    ],
+    correct:3
+  },
+  {
+    id:8,
+    t:'În termeni generali, ce aspecte contrabalansează durerea resimțită de familii când animalul de companie este eutanasiat?',
+    opts:[
+      'Oferirea unei reduceri proprietarului și trimiterea ulterioară a unei cărți poștale semnate de toată echipa.',
+      'Îngrijirea detaliilor de context: spațiu, obiecte prezente și momentul ales.',
+      'A nu-l lăsa pe proprietar să-și vadă animalul odată ce acesta a decedat.',
+      'Niciuna de mai sus.'
+    ],
+    correct:1
+  },
+  {
+    id:9,
+    t:'În ordine, care sunt etapele doliului?',
+    opts:[
+      'Negare, negociere, furie, depresie, acceptare.',
+      'Furie, negare, negociere, depresie, acceptare.',
+      'Depresie, negare, furie, negociere, acceptare.',
+      'Negare, furie, negociere, depresie, acceptare.'
+    ],
+    correct:3
+  },
+  {
+    id:10,
+    t:'Care sunt avantajele de a avea în echipă o persoană specializată în coordonarea proceselor de eutanasie și deces?',
+    opts:[
+      'Atenuează povara emoțională a colegilor și ajută la detectarea oboselii din compasiune prin teste periodice.',
+      'O urmărire mai personalizată a fiecărei familii/îngrijitor aflat în doliu.',
+      'Disponibilitatea unui protocol optimizat de deces/eutanasie pentru centru în orice moment.',
+      'Toate cele de mai sus.'
+    ],
+    correct:3
+  }
+];
+
+let idx=0,A={},_picking=false;
+
+function show(id){
+  ['intro','quiz','results'].forEach(s=>{
+    const el=document.getElementById(s);
+    el.style.display=s===id?(s==='quiz'?'flex':'block'):'none';
+  });
+}
+function clear(){document.getElementById('qCard').innerHTML='';}
+function startQuiz(){show('quiz');idx=0;A={};render(0);}
+
+function render(i){
+  const q=QS[i];
+  const card=document.getElementById('qCard');
+  card.innerHTML='';
+  const answered=Object.keys(A).length;
+  document.getElementById('pFill').style.width=(answered/QS.length*100)+'%';
+  document.getElementById('pTxt').textContent=answered+' / '+QS.length;
+  const chosen=A[q.id];
+  const revealed=chosen!==undefined;
+  const optHtml=q.opts.map((o,oi)=>{
+    let cls='',feedbackHtml='';
+    if(revealed){
+      if(oi===q.correct){cls='correct';feedbackHtml=`<span class="opt-feedback">✓ Corect</span>`;}
+      else if(oi===chosen){cls='wrong';feedbackHtml=`<span class="opt-feedback">✗ Greșit</span>`;}
+    }
+    return `<button class="opt-btn ${cls}" ${revealed?'disabled':''} onclick="pick(${i},${oi})">
+      <span class="opt-letter">${LETTERS[oi]||oi+1}</span>
+      <span class="opt-text">${o}</span>
+      ${feedbackHtml}
+    </button>`;
+  }).join('');
+  const isLast=i===QS.length-1;
+  const allAnswered=Object.keys(A).length===QS.length;
+  card.innerHTML=`
+    <div class="q-meta"><span class="q-num">Întrebarea ${i+1} din ${QS.length}</span></div>
+    <div class="q-text">${q.t}</div>
+    <div class="options">${optHtml}</div>
+    <div class="q-nav">
+      <button class="btn-prev" ${i===0?'disabled':''} onclick="nav(-1)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Înapoi
+      </button>
+      ${isLast&&allAnswered
+        ?`<button class="btn-next submit" onclick="showResults()">Finalizează testul
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </button>`
+        :`<button class="btn-next" ${i===QS.length-1?'disabled':''} onclick="nav(1)">Înainte
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>`
+      }
+    </div>`;
+  card.classList.remove('leaving');
+  card.classList.add('entering');
+  setTimeout(()=>card.classList.remove('entering'),400);
+}
+
+function pick(i,optIdx){
+  if(_picking||A[QS[i].id]!==undefined) return;
+  _picking=true;
+  A[QS[i].id]=optIdx;
+  const isCorrect=optIdx===QS[i].correct;
+  render(i);
+  showToast(isCorrect?'✓ Răspuns corect!':'✗ Răspuns greșit',isCorrect?'correct-t':'wrong-t');
+  const answered=Object.keys(A).length;
+  document.getElementById('pFill').style.width=(answered/QS.length*100)+'%';
+  document.getElementById('pTxt').textContent=answered+' / '+QS.length;
+  setTimeout(()=>{
+    _picking=false;
+    if(i!==QS.length-1){setTimeout(()=>{idx=i+1;nav(0);},600);}
+  },500);
+}
+
+function nav(d){
+  const card=document.getElementById('qCard');
+  card.classList.remove('entering');
+  card.classList.add('leaving');
+  setTimeout(()=>{
+    if(d!==0) idx=Math.max(0,Math.min(QS.length-1,idx+d));
+    render(idx);
+  },220);
+}
+
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('quiz').style.display==='none') return;
+  const n=parseInt(e.key);
+  if(n>=1&&n<=4){pick(idx,n-1);return;}
+  if(e.key==='ArrowRight') nav(1);
+  if(e.key==='ArrowLeft')  nav(-1);
+});
+
+function showResults(){
+  show('results');
+  window.scrollTo({top:0,behavior:'smooth'});
+  let score=0;
+  QS.forEach(q=>{if(A[q.id]===q.correct) score++;});
+  const pct=Math.round(score/QS.length*100);
+  let band,bandCls;
+  if(pct>=90){band='Excelent! 🎉';bandCls='band-great';}
+  else if(pct>=70){band='Foarte bine! 👏';bandCls='band-good';}
+  else if(pct>=50){band='Decent, mai exersează! 💪';bandCls='band-ok';}
+  else{band='Mai studiază! 📚';bandCls='band-try';}
+  const C=2*Math.PI*82;
+  const itemsHtml=QS.map((q,qi)=>{
+    const chosen=A[q.id];
+    const isRight=chosen===q.correct;
+    const chosenText=chosen!==undefined?q.opts[chosen]:'— nerespondat';
+    const correctText=q.opts[q.correct];
+    return `<div class="r-item ${isRight?'r-correct':'r-wrong'}" id="ri${qi}">
+      <div class="r-item-head" onclick="document.getElementById('ri${qi}').classList.toggle('open')">
+        <div class="r-item-num">${qi+1}</div>
+        <div class="r-item-q">${q.t}</div>
+        <div class="r-item-icon">${isRight?'✅':'❌'}</div>
+        <svg class="r-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="r-item-body">
+        ${!isRight?`<div class="r-answer-label yours">Răspunsul tău:</div><div class="r-answer-text">${chosenText}</div><div class="r-separator"></div>`:''}
+        <div class="r-answer-label correct-lbl">Răspuns corect:</div>
+        <div class="r-answer-text">${correctText}</div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('results').innerHTML=`
+    <div class="r-hero">
+      <div class="r-eyebrow">Test finalizat</div>
+      <h2 class="r-title">Rezultatele tale</h2>
+      <p class="r-sub">Ai răspuns corect la <strong>${score} din ${QS.length}</strong> întrebări.</p>
+    </div>
+    <div class="ring-wrap">
+      <div class="ring-inner-wrap">
+        <svg class="r-svg" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6e5140"/>
+              <stop offset="100%" stop-color="#c49a6c"/>
+            </linearGradient>
+          </defs>
+          <circle class="r-bg" cx="100" cy="100" r="82"/>
+          <circle class="r-arc" cx="100" cy="100" r="82"
+            stroke-dasharray="${C}" stroke-dashoffset="${C}" id="rArc"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-val">${score}<span style="font-size:1.4rem;opacity:0.5">/${QS.length}</span></div>
+          <div class="ring-lbl">${pct}% corect</div>
+          <div class="score-band ${bandCls}" style="margin-top:8px">${band}</div>
+        </div>
+      </div>
+    </div>
+    <div class="r-list">${itemsHtml}</div>
+    <div class="r-actions">
+      <button class="btn-a primary" onclick="showModal('Reiei testul?','Toate răspunsurile vor fi șterse și vei începe de la capăt.',retry)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        Reia testul
+      </button>
+      <button class="btn-a" onclick="window.print()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Printează
+      </button>
+    </div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.getElementById('rArc').style.strokeDashoffset=C-(C*(score/QS.length));
+  }));
+}
+
+function retry(){
+  A={};idx=0;clear();
+  const pf=document.getElementById('pFill');
+  const pt=document.getElementById('pTxt');
+  if(pf){pf.style.transition='none';pf.style.width='0%';requestAnimationFrame(()=>{pf.style.transition='';});}
+  if(pt) pt.textContent='0 / '+QS.length;
+  show('intro');
+}
+
+let _toastTimer=null;
+function showToast(msg,cls=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast'+(cls?' '+cls:'');
+  void t.offsetWidth;t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+let _modalCb=null;
+function showModal(title,body,onConfirm){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').textContent=body;
+  _modalCb=onConfirm;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function _closeModal(){document.getElementById('modalOverlay').classList.remove('show');}
+function _confirmModal(){_closeModal();if(_modalCb){_modalCb();_modalCb=null;}}
+
+document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)_closeModal();});
+window.addEventListener('scroll',()=>{
+  document.getElementById('scrollTop').classList.toggle('visible',window.scrollY>400);
+});
+document.getElementById('btnStart').addEventListener('click',startQuiz);
+document.getElementById('btnRst').addEventListener('click',()=>{
+  showModal('Resetezi testul?','Toate răspunsurile vor fi șterse și vei începe de la capăt.',retry);
+});
+
+show('intro');
+</script>
+</body>
+</html>
